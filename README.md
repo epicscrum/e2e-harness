@@ -64,3 +64,7 @@ app mapping lives in your own `e2e.domains.json`.
 
 `npx tsc --noEmit -p packages/epicscrum-e2e-harness/tsconfig.json` and your unit tests. Add a test that
 loads `e2e.domains.json` through `parseManifest` and checks each `specs` fragment matches a real spec.
+
+## Published Tarball Contents
+
+The published `@epicscrum/e2e-harness` npm package ships compiled `dist/` and `templates/` (not `src/`). Consumer decoupling tests should scan `dist/` and `templates/`.
