@@ -1,0 +1,71 @@
+{
+  "name": "@epicscrum/e2e-harness",
+  "version": "1.0.0",
+  "description": "Reusable 3-tier Playwright E2E selector, Pools + Lanes sandbox harness and CI templates for Next.js + Firebase apps.",
+  "type": "module",
+  "bin": {
+    "e2e-select": "./dist/cli.mjs"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./manifest": {
+      "types": "./dist/manifest.d.mts",
+      "import": "./dist/manifest.mjs"
+    },
+    "./lanes": {
+      "types": "./dist/lanes.d.ts",
+      "import": "./dist/lanes.js"
+    },
+    "./faker": {
+      "types": "./dist/faker.d.ts",
+      "import": "./dist/faker.js"
+    },
+    "./run-guard": {
+      "types": "./dist/run-guard.d.ts",
+      "import": "./dist/run-guard.js"
+    },
+    "./seeder": {
+      "types": "./dist/seeder.d.ts",
+      "import": "./dist/seeder.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "peerDependencies": {
+    "@faker-js/faker": ">=9",
+    "zod": ">=3.23"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^9.0.0",
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0",
+    "zod": "^3.25.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/epicscrum/e2e-harness.git"
+  },
+  "author": "Colin Cullis",
+  "license": "UNLICENSED"
+}

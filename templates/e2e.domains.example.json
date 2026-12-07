@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "appName": "my-app",
+  "e2eRoot": "e2e/",
+  "appSourceRoot": "src/",
+  "testSourceRoot": "src/tests/",
+  "playwrightConfig": "playwright.config.ts",
+  "prewarmPath": "/",
+  "stagingBaseUrl": "https://staging.example.com",
+  "sweepSpec": "specs/smoke/route-sweep.spec.ts",
+  "criticalSpecs": ["specs/smoke/critical-path.spec.ts"],
+  "emailTag": "@email",
+  "emailDomains": ["auth"],
+  "lanePoolSizes": { "local": 2, "ci_gate": 4, "ci_full": 4 },
+  "infraPattern": { "pattern": "^e2e/(helpers|fixtures)/|^playwright\\.config" },
+  "sharedCore": [{ "pattern": "(^|/)middleware\\.[cm]?[jt]s$" }, { "pattern": "(^|/)firestore\\.rules$" }],
+  "personaTracks": [],
+  "domainRules": [
+    { "domain": "auth", "pattern": "login|register|auth", "flags": "i", "specs": ["specs/auth/"] },
+    { "domain": "dashboard", "pattern": "dashboard", "flags": "i", "specs": ["specs/dashboard/"] }
+  ]
+}
