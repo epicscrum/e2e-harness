@@ -1,0 +1,43 @@
+# Staging Deploy & Tier 2 Gate — triggered on push to `staging` (not `develop`).
+# Multiple epics can be squash-merged to `develop` without deploying until `develop` -> `staging` (--no-ff).
+name: Staging Deploy & Tier 2 Gate
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+concurrency:
+  group: staging-gate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tier2-gate:
+    runs-on: ubuntu-latest
+    env:
+      E2E_BASE_URL: ${{ vars.STAGING_BASE_URL }}
+      E2E_POOL_PASSWORD: ${{ secrets.E2E_POOL_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Run Tier 2 Gate (non-vacuous)
+        run: npm run test:e2e:gate -- --require-tags=@gate

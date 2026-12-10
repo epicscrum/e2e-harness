@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
  * Generic e2e-select CLI. Flags: --tier=changed|gate|full|auto  --files=a,b  --base=<sha>
- * --dry-run  --no-escalate  --no-parallel-sweep   (anything else passes through to Playwright;
- * one that already filters switches the tier off). Manifest: ./e2e.domains.json, or E2E_DOMAINS_MANIFEST.
+ * --pass=a,b  --require-tags=@tag1,@tag2  --dry-run  --no-escalate  --no-parallel-sweep
+ * (anything else passes through to Playwright; one that already filters switches the tier off).
+ * Manifest: ./e2e.domains.json, or E2E_DOMAINS_MANIFEST.
  */
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 import { resolveBase } from "./base-sha.mjs";
 import { loadManifest } from "./manifest.mjs";
+import { checkLocalFirebaseEnv, filterPassesByFlag, verifyRequiredTagsNonEmpty } from "./preflight.mjs";
 import { createSelector, detectChangedFiles, git, readDispatchE2eSpecs } from "./select-core.mjs";
 
 async function prewarmRemoteBaseUrl(baseUrl, prewarmPath = "/") {
@@ -35,7 +37,9 @@ export async function runCli(selector, argv = process.argv.slice(2)) {
   const explicitFiles = flag("files")?.split(",").filter(Boolean);
   const noEscalate = argv.includes("--no-escalate");
   const parallel = !argv.includes("--no-parallel-sweep");
-  const passthrough = argv.filter((a) => !/^--(tier|files|base)=/.test(a) && !["--dry-run", "--no-escalate", "--no-parallel-sweep"].includes(a));
+  const passFlag = flag("pass");
+  const requireTags = flag("require-tags")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+  const passthrough = argv.filter((a) => !/^--(tier|files|base|pass|require-tags)=/.test(a) && !["--dry-run", "--no-escalate", "--no-parallel-sweep"].includes(a));
   const branch = git(["rev-parse", "--abbrev-ref", "HEAD"])?.[0] ?? "";
 
   const explicit = selector.hasExplicitFilter(passthrough);
@@ -50,7 +54,13 @@ export async function runCli(selector, argv = process.argv.slice(2)) {
   if (unmapped.length > 0) console.warn(`[e2e-select] WARNING: no domain rule or shared-core match for ${unmapped.length} src file(s): ${unmapped.slice(0, 8).join(", ")}${unmapped.length > 8 ? ", ..." : ""}`);
   console.log(`[e2e-select] tier=${sel.tier}${sel.reason ? ` (${sel.reason})` : ""} branch=${branch || "?"} domains=${sel.domains.join(",") || "-"}`);
   if (sel.filters.length > 0) console.log(`[e2e-select] specs:\n  ${sel.filters.join("\n  ")}`);
-  const passes = selector.buildPasses(sel, { parallel });
+  let passes = selector.buildPasses(sel, { parallel });
+  try {
+    passes = filterPassesByFlag(passes, passFlag);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
   if (sel.grepInvert.length > 0) console.log(`[e2e-select] skipping ${sel.grepInvert.join(", ")} specs (no ${manifest.emailDomains.join("/")} change)`);
   if (passes.length > 1) console.log(`[e2e-select] passes: ${passes.map((p) => `${p.name} (workers=${p.env.E2E_WORKERS})`).join(" -> ")}`);
   if (argv.includes("--dry-run")) return;
@@ -58,6 +68,15 @@ export async function runCli(selector, argv = process.argv.slice(2)) {
   if (sel.tier === "changed" && sel.filters.length === 0) {
     console.log("[e2e-select] No diff-mapped E2E specs for this change; nothing to run.");
     return;
+  }
+  const envWarning = checkLocalFirebaseEnv();
+  if (envWarning) console.warn(envWarning);
+  if (requireTags.length > 0) {
+    const tagCheck = verifyRequiredTagsNonEmpty({ playwrightConfig: manifest.playwrightConfig, requiredTags: requireTags });
+    if (!tagCheck.ok) {
+      console.error(`[e2e-select] Non-vacuous gate check failed: 0 Playwright tests matched required tag(s): ${tagCheck.missing.join(", ")}`);
+      process.exit(1);
+    }
   }
   const resolvedBaseUrl = process.env.E2E_BASE_URL || (sel.tier === "full" ? manifest.stagingBaseUrl : undefined);
   if (!process.env.E2E_BASE_URL && resolvedBaseUrl) console.log(`[e2e-select] defaulting E2E_BASE_URL to staging: ${resolvedBaseUrl}`);

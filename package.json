@@ -1,10 +1,11 @@
 {
   "name": "@epicscrum/e2e-harness",
-  "version": "1.0.1",
-  "description": "Reusable 3-tier Playwright E2E selector, Pools + Lanes sandbox harness and CI templates for Next.js + Firebase apps.",
+  "version": "1.1.0",
+  "description": "Reusable 3-tier Playwright E2E selector, Pools + Lanes sandbox harness, 4-branch guard and CI templates for Next.js + Firebase apps.",
   "type": "module",
   "bin": {
-    "e2e-select": "./dist/cli.mjs"
+    "e2e-select": "./dist/cli.mjs",
+    "e2e-branch-guard": "./dist/branch-guard.mjs"
   },
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
@@ -32,6 +33,14 @@
     "./seeder": {
       "types": "./dist/seeder.d.ts",
       "import": "./dist/seeder.js"
+    },
+    "./branch-guard": {
+      "types": "./dist/branch-guard.d.mts",
+      "import": "./dist/branch-guard.mjs"
+    },
+    "./preflight": {
+      "types": "./dist/preflight.d.mts",
+      "import": "./dist/preflight.mjs"
     }
   },
   "files": [
@@ -57,7 +66,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "smoke": "node -e \"Promise.all(['./dist/index.mjs','./dist/manifest.mjs','./dist/lanes.js','./dist/faker.js','./dist/run-guard.js','./dist/seeder.js'].map((s) => import(s)))\"",
+    "smoke": "node -e \"Promise.all(['./dist/index.mjs','./dist/manifest.mjs','./dist/branch-guard.mjs','./dist/preflight.mjs','./dist/lanes.js','./dist/faker.js','./dist/run-guard.js','./dist/seeder.js'].map((s) => import(s)))\"",
     "prepublishOnly": "npm run typecheck && npm run test && npm run build && npm run smoke"
   },
   "publishConfig": {

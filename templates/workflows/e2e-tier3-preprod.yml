@@ -1,0 +1,53 @@
+# Tier 3 Pre-Production Gate — required check on PRs into `main` (from `staging` or `hotfix/*`).
+# Supports optional `pass` dispatch input to re-run a single pass (e.g. readonly, mutation-1).
+name: E2E Tier 3 Pre-Production Gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pass:
+        description: Optional comma-separated pass filter (e.g. readonly,mutation-1)
+        required: false
+        default: ""
+
+concurrency:
+  group: tier3-preprod-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tier3-full:
+    runs-on: ubuntu-latest
+    env:
+      E2E_BASE_URL: ${{ vars.STAGING_BASE_URL }}
+      E2E_POOL_PASSWORD: ${{ secrets.E2E_POOL_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Run Tier 3 Full E2E
+        run: |
+          if [ -n "${{ inputs.pass }}" ]; then
+            npm run test:e2e:full -- --pass=${{ inputs.pass }}
+          else
+            npm run test:e2e:full
+          fi

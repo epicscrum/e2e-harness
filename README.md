@@ -7,9 +7,9 @@ app mapping lives in your own `e2e.domains.json`.
 | Tier | What runs | Where |
 |------|-----------|-------|
 | 1 `changed` | specs for the domains the diff touches | the Builder, locally |
-| 2 `gate` | Tier 1 + route sweep + critical specs (skips `@email` unless an email domain changed; escalates to Tier 3 when shared core changed) | CI, on every push to the integration branch |
-| 3 `full` | everything | CI, on release PRs into `main` |
-| `auto` | `full` on develop/main/master, `gate` elsewhere | |
+| 2 `gate` | Tier 1 + route sweep + critical specs (skips `@email` unless an email domain changed; escalates to Tier 3 when shared core changed) | CI, on push to `staging` |
+| 3 `full` | everything (supports `--pass=` batching) | CI, on release PRs into `main` |
+| `auto` | `full` on staging/main/master, `gate` elsewhere | |
 
 ## Quickstart (new app)
 
@@ -26,8 +26,8 @@ app mapping lives in your own `e2e.domains.json`.
    "test:e2e:full": "node packages/epicscrum-e2e-harness/src/cli.mjs --tier=full"
    ```
    Flags: `--tier=changed|gate|full|auto`, `--base=<sha>` (all-zero/unknown SHA falls back to
-   `origin/main`, else full), `--files=a,b`, `--dry-run`, `--no-escalate`, `--no-parallel-sweep`.
-   A Tier 1 diff that maps to no spec runs nothing (empty-domain guard).
+   `origin/main`, else full), `--files=a,b`, `--pass=a,b`, `--require-tags=@gate`, `--dry-run`, `--no-escalate`, `--no-parallel-sweep`.
+   A Tier 1 diff that maps to no spec runs nothing (empty-domain guard). `--require-tags` fails non-zero if any required tag matches 0 Playwright tests (prevents vacuous gates).
 4. **Create the lane pools** in a helper file:
    ```ts
    import { createLanePoolFixture } from "@epicscrum/e2e-harness/lanes";
@@ -46,16 +46,9 @@ app mapping lives in your own `e2e.domains.json`.
    `parseSeedArgs`, `buildSeedPlan`, the `+sandbox@` guard and `resetTenant` (which calls
    `adminDb.recursiveDelete()` and refuses tenant ids outside the `org_e2e` prefix). Use
    `createDeterministicFaker(seedKey)` from `@epicscrum/e2e-harness/faker` for reproducible ZA data.
-7. **Add CI.** Call the reusable workflows (Node 24 action majors, `fetch-depth: 0`, `~/.cache/ms-playwright` cache):
-   ```yaml
-   jobs:
-     gate:
-       uses: <owner>/<repo>/.github/workflows/reusable-e2e-tier2-gate.yml@main
-       with: { staging_url: "https://staging.example.com", version_endpoint: /api/version, node_version: "24", workers: 4 }
-       secrets: { E2E_POOL_PASSWORD: "${{ secrets.E2E_POOL_PASSWORD }}" }
-   ```
-   `reusable-e2e-tier3-preprod.yml` takes the same inputs and also waits until the version endpoint
-   reports the release SHA (fails closed). Require its `e2e-tier3-preprod` check on `main`.
+7. **Add CI (4-branch model: `feature/*` -> `develop` -> `staging` -> `main`).**
+   Copy the workflow templates from `templates/workflows/` (`ci-4branch.yml`, `staging-deploy-and-gate.yml`, `e2e-tier3-preprod.yml`), or run `e2e-branch-guard --require-staging` in CI to enforce lowercase `main`, `develop`, and `staging`.
+   Squash-merge `feature/*` into `develop`, and use `--no-ff` merge commits between `develop` -> `staging` -> `main`. Hotfixes branch `hotfix/*` from `main` and back-merge to `staging` and `develop`.
 8. **Paste the governance snippets** from `templates/CLAUDE.tier1-snippet.md` and
    `templates/AGENTS.tier1-snippet.md` (Tier 1 Option B: background `test:e2e:changed`, `--last-failed`,
    max 2 retry cycles, `retain-on-failure` traces).
