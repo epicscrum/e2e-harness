@@ -58,6 +58,44 @@ app mapping lives in your own `e2e.domains.json`.
 `npx tsc --noEmit -p packages/epicscrum-e2e-harness/tsconfig.json` and your unit tests. Add a test that
 loads `e2e.domains.json` through `parseManifest` and checks each `specs` fragment matches a real spec.
 
+## QA Sign-Up Email Helper (`@epicscrum/e2e-harness/gmail-inbox`)
+
+For E2E flows that require reading a real verification link or 6-digit OTP sent to a dedicated QA
+label, import from `@epicscrum/e2e-harness/gmail-inbox`:
+
+```ts
+import {
+  buildQaSignupEmail,
+  extractVerificationArtifacts,
+  loadQaEmailConfig,
+  waitForQaVerificationEmail,
+} from "@epicscrum/e2e-harness/gmail-inbox";
+
+const config = loadQaEmailConfig(); // E2E_QA_EMAIL_ALIAS, E2E_QA_EMAIL_DOMAIN, E2E_QA_GMAIL_LABEL
+const recipient = buildQaSignupEmail({
+  aliasLocal: config.aliasLocal,
+  domain: config.domain,
+  runId: process.env.E2E_RUN_ID ?? String(Date.now()),
+  persona: "new-member",
+});
+
+const { verificationUrl, otpCode } = await waitForQaVerificationEmail({
+  labelQuery: config.labelQuery,
+  recipient,
+  verificationPathPattern: "/verify-email",
+  timeoutMs: 90_000,
+  intervalMs: 5_000,
+});
+```
+
+- **Local config only:** Copy `templates/e2e-qa-email.config.example.json` to a gitignored local
+  file (or keep values in environment variables / a private scratchpad). Never commit real domains,
+  email addresses, Gmail labels, or credentials to a public repo.
+- **No bundled credentials:** Invokes the runner's local `gmail` CLI (`readonly read` scoped to
+  `<labelQuery> to:<recipient>` with `--max 3` and plain-text output).
+- **Windows support:** Automatically runs `gmail.cmd` via `cmd.exe` on `win32`, with strict input
+  validation rejecting quotes and shell metacharacters.
+
 ## Published Tarball Contents
 
 The published `@epicscrum/e2e-harness` npm package ships compiled `dist/` and `templates/` (not `src/`). Consumer decoupling tests should scan `dist/` and `templates/`.

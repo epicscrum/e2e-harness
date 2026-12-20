@@ -1,0 +1,5 @@
+{
+  "aliasLocal": "qa",
+  "domain": "example.com",
+  "labelQuery": "label:qa-signups"
+}
