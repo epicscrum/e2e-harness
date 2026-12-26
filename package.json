@@ -83,5 +83,5 @@
     "url": "git+https://github.com/epicscrum/e2e-harness.git"
   },
   "author": "Colin Cullis",
-  "license": "UNLICENSED"
+  "license": "MIT"
 }
