@@ -45,7 +45,8 @@
     "./gmail-inbox": {
       "types": "./dist/gmail-inbox.d.ts",
       "import": "./dist/gmail-inbox.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -74,7 +75,8 @@
     "prepublishOnly": "npm run typecheck && npm run test && npm run build && npm run smoke"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "repository": {
     "type": "git",
