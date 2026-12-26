@@ -11,6 +11,44 @@ app mapping lives in your own `e2e.domains.json`.
 | 3 `full` | everything (supports `--pass=` batching) | CI, on release PRs into `main` |
 | `auto` | `full` on staging/main/master, `gate` elsewhere | |
 
+## Install
+
+Pin the exact version — this package does not follow strict semver yet, so range installs can pull
+in breaking changes silently:
+
+```sh
+npm install -D --save-exact @epicscrum/e2e-harness
+```
+
+## Subpath exports
+
+| Export | Purpose |
+|--------|---------|
+| `@epicscrum/e2e-harness` | Core 3-tier selector (`.`) |
+| `@epicscrum/e2e-harness/manifest` | `e2e.domains.json` parsing/validation (Zod) |
+| `@epicscrum/e2e-harness/lanes` | `createLanePoolFixture` — Pools + Lanes sandbox fixture |
+| `@epicscrum/e2e-harness/faker` | `createDeterministicFaker` — reproducible seed data |
+| `@epicscrum/e2e-harness/run-guard` | `createRunGuard` — Playwright `globalSetup` port/lane guard |
+| `@epicscrum/e2e-harness/seeder` | `SeederContract`, `parseSeedArgs`, `buildSeedPlan`, `resetTenant` |
+| `@epicscrum/e2e-harness/branch-guard` | 4-branch model enforcement, used by the `e2e-branch-guard` CLI |
+| `@epicscrum/e2e-harness/preflight` | Non-vacuous gate checks (`--require-tags`) |
+| `@epicscrum/e2e-harness/gmail-inbox` | QA sign-up email helper (real verification link / OTP) |
+
+## CLI bins
+
+| Bin | Purpose |
+|-----|---------|
+| `e2e-select` | Tier selector runner (`--tier=changed\|gate\|full\|auto`, see Quickstart step 3) |
+| `e2e-branch-guard` | Enforces the 4-branch model (`--require-staging`, lowercase `main`/`develop`/`staging`) |
+
+## Build
+
+The package builds with a single `tsconfig.build.json` (ESM-only output — no CJS/dual-format build).
+`npm run typecheck` uses the separate `tsconfig.json` for editor/CI type checking without emitting.
+
+For guidance on choosing and wiring E2E packages like this one into a broader app, see the
+[EpicScrum package selection guide](https://github.com/epicscrum/EpicScrum/blob/main/docs/package-selection-guide.md).
+
 ## Quickstart (new app)
 
 1. **Copy the package** into `packages/epicscrum-e2e-harness/` (or add it as a workspace dependency).
